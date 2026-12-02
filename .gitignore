@@ -7,6 +7,7 @@ devenv.local.yaml
 .direnv
 
 # input files
-**/*.txt
+/inputs/
 
-**/.ruff_cache
+# Cargo
+/target/

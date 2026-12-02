@@ -1,48 +1,61 @@
+default:
+    @just --list
 
-day01 file="input":
-    python day01/solution.py --part 1 < day01/{{file}}.txt
-    python day01/solution.py --part 2 < day01/{{file}}.txt
+# Run both parts, or pass 1 or 2 to print just that answer.
+run $day $file $part="":
+    cargo run --quiet --bin "day$day" -- ${part:+"$part"} < "inputs/day$day-$file.txt"
 
-day02 file="input":
-    python day02/solution.py --part 1 < day02/{{file}}.txt
-    python day02/solution.py --part 2 < day02/{{file}}.txt
+# Download the day's puzzle input to inputs/dayNN-input.txt.
+download $day:
+    mkdir -p inputs
+    aoc download --year 2026 --day "$day" --input-only --input-file "inputs/day$day-input.txt"
 
-day03 file="input":
-    python day03/solution.py --part 1 < day03/{{file}}.txt
-    python day03/solution.py --part 2 < day03/{{file}}.txt
+# Extract a sample from the puzzle Markdown (1-based code block).
+[arg("day", pattern="0[1-9]|1[0-2]")]
+[arg("block", pattern="[1-9][0-9]*")]
+sample $day $block="1":
+    #!/usr/bin/env bash
+    set -eu
+    puzzle="inputs/day$day.md"
+    sample="inputs/day$day-test.txt"
+    if [[ $block != 1 ]]; then sample="inputs/day$day-test-$block.txt"; fi
+    if [[ -f $sample ]]; then echo "Using existing $sample"; exit 0; fi
 
-day04 file="input":
-    python day04/solution.py --part 1 < day04/{{file}}.txt
-    python day04/solution.py --part 2 < day04/{{file}}.txt
+    mkdir -p inputs
+    if [[ ! -f $puzzle ]]; then
+        aoc download --year 2026 --day "$day" --puzzle-only --puzzle-file "$puzzle"
+    fi
+    tmp=$(mktemp "$sample.XXXXXX")
+    trap 'rm -f "$tmp"' EXIT
+    cargo run --quiet --example sample -- "$block" < "$puzzle" > "$tmp"
+    ln "$tmp" "$sample"
 
-day05 file="input":
-    python day05/solution.py --part 1 < day05/{{file}}.txt
-    python day05/solution.py --part 2 < day05/{{file}}.txt
+# Run one part against the personal input and submit its answer.
+submit $day $part:
+    #!/usr/bin/env bash
+    set -eu
+    if [[ $part != 1 && $part != 2 ]]; then
+        echo "Part must be 1 or 2." >&2
+        exit 1
+    fi
+    answer=$(just run "$day" input "$part")
+    if [[ ! $answer =~ [^[:space:]] || $answer == *$'\n'* ]]; then
+        echo "Expected one nonblank answer on stdout; write diagnostics to stderr." >&2
+        exit 1
+    fi
+    exec aoc submit --year 2026 --day "$day" -- "$part" "$answer"
 
-day06 file="input":
-    python day06/solution.py --part 1 < day06/{{file}}.txt
-    python day06/solution.py --part 2 < day06/{{file}}.txt
+fmt:
+    cargo fmt --all
 
-day07 file="input":
-    python day07/solution.py --part 1 < day07/{{file}}.txt
-    python day07/solution.py --part 2 < day07/{{file}}.txt
+lint:
+    cargo clippy --all-targets -- -D warnings
 
-day08 file="input":
-    python day08/solution.py --part 1 < day08/{{file}}.txt
-    python day08/solution.py --part 2 < day08/{{file}}.txt
+test:
+    cargo test --all-targets
 
-day09 file="input":
-    python day09/solution.py --part 1 < day09/{{file}}.txt
-    python day09/solution.py --part 2 < day09/{{file}}.txt
-
-day10 file="input":
-    python day10/solution.py --part 1 < day10/{{file}}.txt
-    python day10/solution.py --part 2 < day10/{{file}}.txt
-
-day11 file="input":
-    python day11/solution.py --part 1 < day11/{{file}}.txt
-    python day11/solution.py --part 2 < day11/{{file}}.txt
-
-day12 file="input":
-    python day12/solution.py --part 1 < day12/{{file}}.txt
-    python day12/solution.py --part 2 < day12/{{file}}.txt
+# Check formatting, lint, and run tests.
+check:
+    cargo fmt --all -- --check
+    just lint
+    just test
