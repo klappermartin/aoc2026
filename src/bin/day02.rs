@@ -1,5 +1,3 @@
-use std::collections;
-
 const SEQUENCE: &str = "roygbv";
 
 fn part1(input: &str) -> usize {
@@ -23,33 +21,19 @@ fn part1(input: &str) -> usize {
 }
 
 fn part2(input: &str) -> usize {
-    let seq_len = SEQUENCE.len();
-    let mut counts = collections::HashMap::new();
-    for ch in input.trim().chars() {
-        let pos = SEQUENCE.find(ch).expect("expected a color from roygbv");
-        *counts.entry(pos).or_insert(0_usize) += 1;
-    }
-    let mut total = 0;
-    let mut current = 0; // start on red
+    // from r to r is SEQUENCE.length (full distance)
+    // then going to second furthest away (v) is 5, then until v is exhausted 6 again
+    // loss of 1 per presence of character
+    // -> length of input sequence * lenght of characters - maximum loss (5 here if `o` is present etc)
+    const LEFT_FROM_RED: &str = "rvbgyo";
+    let input_sequence = input.trim();
+    let furthest_left = input_sequence
+        .chars()
+        .map(|ch| LEFT_FROM_RED.find(ch).expect("invalid color"))
+        .max()
+        .unwrap_or(0);
 
-    while !counts.is_empty() {
-        // Search left: the current color scores a full lap, then distances decrease.
-        for back in 0..seq_len {
-            let candidate = (current + seq_len - back) % seq_len;
-            if let Some(count) = counts.get_mut(&candidate) {
-                *count -= 1;
-                if *count == 0 {
-                    counts.remove(&candidate);
-                }
-
-                total += seq_len - back;
-                current = candidate;
-                break;
-            }
-        }
-    }
-
-    total
+    input_sequence.len() * SEQUENCE.len() - furthest_left
 }
 
 fn main() -> std::io::Result<()> {
