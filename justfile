@@ -10,40 +10,16 @@ download $day:
     mkdir -p inputs
     aoc download --year 2026 --day "$day" --input-only --input-file "inputs/day$day-input.txt"
 
-# Extract a sample from the puzzle Markdown (1-based code block).
-[arg("day", pattern="0[1-9]|1[0-2]")]
-[arg("block", pattern="[1-9][0-9]*")]
-sample $day $block="1":
-    #!/usr/bin/env bash
-    set -eu
-    puzzle="inputs/day$day.md"
-    sample="inputs/day$day-test.txt"
-    if [[ $block != 1 ]]; then sample="inputs/day$day-test-$block.txt"; fi
-    if [[ -f $sample ]]; then echo "Using existing $sample"; exit 0; fi
-
+# Download the puzzle and extract a sample (1-based code block).
+sample day block="1":
     mkdir -p inputs
-    if [[ ! -f $puzzle ]]; then
-        aoc download --year 2026 --day "$day" --puzzle-only --puzzle-file "$puzzle"
-    fi
-    tmp=$(mktemp "$sample.XXXXXX")
-    trap 'rm -f "$tmp"' EXIT
-    cargo run --quiet --example sample -- "$block" < "$puzzle" > "$tmp"
-    ln "$tmp" "$sample"
+    aoc download --year 2026 --day {{quote(day)}} --puzzle-only --overwrite --puzzle-file /dev/stdout \
+        | cargo run --quiet --example sample -- {{quote(block)}} > inputs/day{{quote(day)}}-test.txt
 
 # Run one part against the personal input and submit its answer.
-submit $day $part:
-    #!/usr/bin/env bash
-    set -eu
-    if [[ $part != 1 && $part != 2 ]]; then
-        echo "Part must be 1 or 2." >&2
-        exit 1
-    fi
-    answer=$(just run "$day" input "$part")
-    if [[ ! $answer =~ [^[:space:]] || $answer == *$'\n'* ]]; then
-        echo "Expected one nonblank answer on stdout; write diagnostics to stderr." >&2
-        exit 1
-    fi
-    exec aoc submit --year 2026 --day "$day" -- "$part" "$answer"
+submit day part:
+    answer=$(just run {{quote(day)}} input {{quote(part)}}) && \
+        aoc submit --year 2026 --day {{quote(day)}} -- {{quote(part)}} "$answer"
 
 fmt:
     cargo fmt --all

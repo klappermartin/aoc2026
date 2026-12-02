@@ -13,11 +13,11 @@ just fmt          # apply formatting
 just check        # verify formatting, lint all targets, and run tests
 ```
 
-`just sample 01` reads `inputs/day01.md`, fetching it with `aoc download
---puzzle-only` if missing. It leaves existing samples alone.
+`just sample 01` pipes the puzzle Markdown from `aoc download` directly into
+`examples/sample.rs`, replacing `inputs/day01-test.txt` with the selected block.
 Code blocks are numbered in page order and can be inputs,
 diagrams, or worked examples. To try the second block, use `just sample 01 2`
-and `just run 01 test-2`. If the example is only in the prose, save it in
+and `just run 01 test`. If the example is only in the prose, save it in
 `inputs/day01-test.txt` yourself.
 
 To print a block directly from an `aoc-cli` Markdown file:
@@ -27,8 +27,8 @@ cargo run --quiet --example sample -- 2 < puzzle.md
 ```
 
 `just run 02 test 1` runs only Day 2, Part 1 on the sample. Use `just run 02 input 1`
-to preview your personal answer, then `just submit 02 1` to run it and submit its
-stdout. A failed run, empty answer, or multiline answer stops submission.
+to preview your personal answer, then `just submit 02 1` to run it again and submit
+its stdout if the run succeeds. Use `just submit 02 2` for Part 2.
 
 For each new `src/bin/dayNN.rs`, call `aoc2026::run(part1, part2)` from `main`
 as in `day01.rs`. With a part argument the binary prints only that answer;
