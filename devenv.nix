@@ -13,6 +13,7 @@ in
     pkgs-unstable.aoc-cli
     pkgs-unstable.git
     pkgs-unstable.just
+    pkgs-unstable.secretspec
   ];
 
   languages.rust.enable = true;

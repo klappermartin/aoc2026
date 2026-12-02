@@ -8,17 +8,20 @@ run $day $file $part="":
 # Download the day's puzzle input to inputs/dayNN-input.txt.
 download $day:
     mkdir -p inputs
-    aoc download --year 2026 --day "$day" --input-only --input-file "inputs/day$day-input.txt"
+    secretspec run --reason "Download puzzle input" -- \
+        aoc download --year 2026 --day "$day" --input-only --input-file "inputs/day$day-input.txt"
 
 # Download the puzzle and extract a sample (1-based code block).
 sample day block="1":
     mkdir -p inputs
-    aoc download --year 2026 --day {{quote(day)}} --puzzle-only --overwrite --puzzle-file /dev/stdout \
+    secretspec run --reason "Fetch puzzle statement for sample extraction" -- \
+        aoc download --year 2026 --day {{quote(day)}} --puzzle-only --overwrite --puzzle-file /dev/stdout \
         | cargo run --quiet --example sample -- {{quote(block)}} > inputs/day{{quote(day)}}-test.txt
 
 # Run one part against the personal input and submit its answer.
 submit day part:
     answer=$(just run {{quote(day)}} input {{quote(part)}}) && \
+        secretspec run --reason "Submit puzzle answer" -- \
         aoc submit --year 2026 --day {{quote(day)}} -- {{quote(part)}} "$answer"
 
 fmt:

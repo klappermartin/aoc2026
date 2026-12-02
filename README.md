@@ -1,8 +1,8 @@
 # Advent of Code 2026
 
 Enter `devenv shell` from the repository root (or use `direnv allow`). The
-locked environment provides Rust, Cargo, rustfmt, Clippy, rust-analyzer, and
-[`aoc-cli`](https://github.com/scarvalhojr/aoc-cli).
+locked environment provides Rust, Cargo, rustfmt, Clippy, rust-analyzer,
+[`aoc-cli`](https://github.com/scarvalhojr/aoc-cli), and SecretSpec.
 
 ```sh
 just sample 01    # extract the first sample block into inputs/day01-test.txt
@@ -34,7 +34,30 @@ For each new `src/bin/dayNN.rs`, call `aoc2026::run(part1, part2)` from `main`
 as in `day01.rs`. With a part argument the binary prints only that answer;
 send any debug messages to stderr (e.g. `eprintln!`).
 
-Before your first puzzle or input download or answer submission, log in to adventofcode.com. In your browser's
-developer tools, find the `session` cookie for that site and save just its
-value in `~/.adventofcode.session` (`chmod 600 ~/.adventofcode.session`).
-Existing inputs and local samples work without a cookie or network access.
+## Session token setup
+
+`just download`, `just sample`, and `just submit` use [SecretSpec](https://secretspec.dev/)
+to pass your session cookie to `aoc`. Running solutions on local inputs and
+running `just check` work without a cookie or network access.
+
+**macOS or Linux desktop:** Log in to [Advent of Code](https://adventofcode.com/)
+and find the site's `session` cookie in your browser's developer tools. From
+the repository root, run:
+
+```sh
+secretspec set ADVENT_OF_CODE_SESSION --provider keyring
+```
+
+Paste only the cookie value (without `session=`) at the prompt. SecretSpec
+stores it in macOS Keychain or, on Linux, in a running, unlocked Secret Service
+keyring such as GNOME Keyring. Then use `just download 01` as usual. To replace
+an expired cookie, run the same `secretspec set` command again.
+
+**Headless Linux or CI:** Supply `ADVENT_OF_CODE_SESSION` as an environment
+variable from your secret store and select the `env` provider:
+
+```sh
+SECRETSPEC_PROVIDER=env just download 01
+```
+
+The same override works for `just sample` and `just submit`.
