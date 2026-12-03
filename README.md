@@ -5,6 +5,7 @@ locked environment provides Rust, Cargo, rustfmt, Clippy, rust-analyzer,
 [`aoc-cli`](https://github.com/scarvalhojr/aoc-cli), and SecretSpec.
 
 ```sh
+just read 01      # read Day 1; omit the day to use aoc-cli's default
 just sample 01    # extract the first sample block into inputs/day01-test.txt
 just run 01 test  # try the sample before your personal input
 just download 01  # fetch inputs/day01-input.txt
@@ -36,7 +37,7 @@ send any debug messages to stderr (e.g. `eprintln!`).
 
 ## Session token setup
 
-`just download`, `just sample`, and `just submit` use [SecretSpec](https://secretspec.dev/)
+`just read`, `just download`, `just sample`, and `just submit` use [SecretSpec](https://secretspec.dev/)
 to pass your session cookie to `aoc`. Running solutions on local inputs and
 running `just check` work without a cookie or network access.
 
@@ -60,4 +61,4 @@ variable from your secret store and select the `env` provider:
 SECRETSPEC_PROVIDER=env just download 01
 ```
 
-The same override works for `just sample` and `just submit`.
+The same override works for `just read`, `just sample`, and `just submit`.

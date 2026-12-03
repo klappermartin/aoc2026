@@ -5,6 +5,11 @@ default:
 run $day $file $part="":
     cargo run --quiet --bin "day$day" -- ${part:+"$part"} < "inputs/day$day-$file.txt"
 
+# Read the puzzle statement (defaults to the latest unlocked day during Advent).
+read $day="":
+    secretspec run --reason "Read puzzle statement" -- \
+        aoc read --year 2026 ${day:+--day "$day"}
+
 # Download the day's puzzle input to inputs/dayNN-input.txt.
 download $day:
     mkdir -p inputs
