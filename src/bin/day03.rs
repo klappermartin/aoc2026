@@ -1,24 +1,47 @@
+use std::collections::HashSet;
+
+type Point = (isize, isize);
+
+struct Trees {
+    positions: Vec<Point>,
+    occupied: HashSet<Point>,
+}
+
+fn find_trees(input: &str) -> Trees {
+    let positions: Vec<(isize, isize)> = input
+        .lines()
+        .enumerate()
+        .flat_map(|(y, line)| {
+            line.char_indices()
+                .filter_map(move |(x, ch)| (ch == '#').then_some((x as isize, y as isize)))
+        })
+        .collect();
+
+    let occupied: HashSet<_> = positions.iter().copied().collect();
+
+    Trees {
+        positions,
+        occupied,
+    }
+}
+
 fn part1(input: &str) -> i64 {
-    let grid: Vec<&[u8]> = input.lines().map(str::as_bytes).collect();
-    let mut total = 0;
+    let mut total: i64 = 0;
+    let Trees {
+        positions,
+        occupied,
+    } = find_trees(input);
 
-    for (y, row) in grid.iter().enumerate() {
-        let trees: Vec<usize> = row
-            .iter()
-            .enumerate()
-            .filter_map(|(x, &cell)| (cell == b'#').then_some(x))
-            .collect();
+    // for each tree pair per row, check if it makes a square
+    for (i, &(x1, y1)) in positions.iter().enumerate() {
+        for &(x2, y2) in &positions[i + 1..] {
+            if y2 != y1 {
+                break;
+            }
 
-        // for each tree pair per row, check if it makes a square
-        for (i, &left) in trees.iter().enumerate() {
-            for &right in &trees[i + 1..] {
-                let side = right - left;
-                let Some(bottom) = grid.get(y + side) else {
-                    break;
-                };
-                if bottom[left] == b'#' && bottom[right] == b'#' {
-                    total += 1;
-                }
+            let corner_match = y1 + (x2 - x1);
+            if occupied.contains(&(x1, corner_match)) && occupied.contains(&(x2, corner_match)) {
+                total += 1
             }
         }
     }
@@ -26,8 +49,32 @@ fn part1(input: &str) -> i64 {
     total
 }
 
-fn part2(_input: &str) -> i64 {
-    todo!()
+fn part2(input: &str) -> i64 {
+    let mut total: i64 = 0;
+    let Trees {
+        positions,
+        occupied,
+    } = find_trees(input);
+
+    for (i, &(x1, y1)) in positions.iter().enumerate() {
+        for &(x2, y2) in &positions[i + 1..] {
+            // only consider trees with increasing x and y - never look back to not overcount
+            // row order iteration guaranteess (code smell) ascending y
+            if x2 <= x1 {
+                continue;
+            }
+
+            let (dx, dy) = (x2 - x1, y2 - y1);
+            let corner_match = (-dy, dx);
+            if occupied.contains(&(x1 + corner_match.0, y1 + corner_match.1))
+                && occupied.contains(&(x2 + corner_match.0, y2 + corner_match.1))
+            {
+                total += 1;
+            }
+        }
+    }
+
+    total
 }
 
 fn main() -> std::io::Result<()> {
