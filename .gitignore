@@ -7,7 +7,7 @@ devenv.local.yaml
 .direnv
 
 # input files
-/inputs/
+/inputs/*
 
 # Cargo
 /target/
