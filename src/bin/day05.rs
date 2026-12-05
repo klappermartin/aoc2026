@@ -77,6 +77,21 @@ fn collect_values(
     }
 }
 
+// ? can surely be done without deep recursion
+fn brute_force_recurse(buttons: &[ButtonOperation], value: usize, values: &mut HashSet<usize>) {
+    values.insert(value);
+
+    for button in buttons {
+        let next = button.apply(value);
+
+        if values.contains(&next) || next > 9999 {
+            continue;
+        }
+
+        brute_force_recurse(buttons, next, values);
+    }
+}
+
 fn part1(input: &str) -> usize {
     let buttons: Vec<_> = input
         .split_whitespace()
@@ -87,8 +102,14 @@ fn part1(input: &str) -> usize {
     values.into_iter().sum()
 }
 
-fn part2(_input: &str) -> usize {
-    todo!();
+fn part2(input: &str) -> usize {
+    let buttons: Vec<_> = input
+        .split_whitespace()
+        .map(ButtonOperation::parse)
+        .collect();
+    let mut values = HashSet::new();
+    brute_force_recurse(&buttons, 0, &mut values);
+    values.into_iter().sum()
 }
 
 fn main() -> std::io::Result<()> {
