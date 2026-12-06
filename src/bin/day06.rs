@@ -1,4 +1,5 @@
-use std::collections::HashMap;
+use std::collections::{HashMap, VecDeque};
+use std::fmt;
 
 type NodeId = usize;
 type GridGraph = HashMap<NodeId, Vec<NodeId>>;
@@ -35,8 +36,8 @@ fn part1(input: &str) -> usize {
         .iter()
         .find_map(|(&id, neighbors)| (neighbors.len() == 2).then_some(id))
         .expect("expected a corner");
-    // grid with center -> odd-length square -> n x n nodes -> sqrt(n nodes) = length of side
-    // step half of side-length in each direction from corner to find center
+    // n nodes per side -> n - 1 wire hops along each edge
+    // take (n - 1) / 2 diagonal steps from the corner to reach the center
     for _ in 0..graph.len().isqrt() / 2 {
         // The two forward wires form a square with the next diagonal light.
         let mut forward = graph[&current]
@@ -55,8 +56,123 @@ fn part1(input: &str) -> usize {
     current
 }
 
-fn part2(_input: &str) -> usize {
-    todo!();
+#[derive(Clone, Copy)]
+struct Position(i32, i32);
+
+impl fmt::Display for Position {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "{},{}", self.0, self.1)
+    }
+}
+
+struct VisitNode {
+    previous: NodeId,
+    current: NodeId,
+}
+
+fn part2(input: &str) -> Position {
+    const ANCHORS: [(NodeId, Position); 3] = [
+        (1, Position(47, 30)),
+        (2, Position(29, 59)),
+        (3, Position(56, 35)),
+    ];
+    let [
+        (origin, Position(x1, y1)),
+        (second, Position(x2, y2)),
+        (third, Position(x3, y3)),
+    ] = ANCHORS;
+
+    let graph = parse_graph(input);
+
+    // origin gets 0,0 - call the first neighbor east and the first perpendicular one north
+    // record each neighbor's relative position and queue it
+    let mut node_positions = HashMap::from([(origin, Position(0, 0))]);
+    let east = graph[&origin][0];
+    let mut vertical = 1;
+    let mut queue: VecDeque<VisitNode> = graph[&origin]
+        .iter()
+        .map(|&target| {
+            let pos = if target == east {
+                Position(1, 0)
+            } else if graph[&east]
+                .iter()
+                .any(|&s| s != origin && graph[&target].contains(&s))
+            {
+                // perpendicular neighbors share a square with the east edge.
+                let pos = Position(0, vertical);
+                vertical = -vertical;
+                pos
+            } else {
+                Position(-1, 0)
+            };
+            node_positions.insert(target, pos);
+            VisitNode {
+                previous: origin,
+                current: target,
+            }
+        })
+        .collect();
+
+    // walk the grid until all fixed + the target node have been seen
+    while node_positions.get(&second).is_none()
+        || node_positions.get(&third).is_none()
+        || node_positions.get(&2026).is_none()
+    {
+        let next = queue
+            .pop_front()
+            .expect("expected a path to the target and anchors");
+
+        let previous = next.previous;
+        let current = next.current;
+        let Position(ax, ay) = node_positions[&previous];
+        let Position(bx, by) = node_positions[&current];
+
+        let neighbors = &graph[&current];
+        let neighbors_of_prev = &graph[&previous];
+
+        for &neighbor in neighbors {
+            if node_positions.contains_key(&neighbor) {
+                continue;
+            }
+
+            let fourth_corner = neighbors_of_prev.iter().copied().find(|&prev_neighbor| {
+                prev_neighbor != current && graph[&neighbor].contains(&prev_neighbor)
+            });
+
+            // turn -> copy the step along the opposite edge of the square
+            // straight -> repeat the step from previous to current
+            let (dx, dy) = match fourth_corner {
+                Some(corner) => {
+                    let Position(cx, cy) = node_positions[&corner];
+                    (cx - ax, cy - ay)
+                }
+                None => (bx - ax, by - ay),
+            };
+
+            // record the neighbor's position and queue it
+            node_positions.insert(neighbor, Position(bx + dx, by + dy));
+            queue.push_back(VisitNode {
+                previous: current,
+                current: neighbor,
+            });
+        }
+    }
+
+    let Position(u2, v2) = node_positions[&second];
+    let Position(u3, v3) = node_positions[&third];
+    let Position(u, v) = node_positions[&2026];
+
+    // express the target offset as a mix of the trips 1 -> 2 and 1 -> 3
+    // both weights have det as their denominator; divide only at the end
+    let det = u2 * v3 - u3 * v2;
+    let weight2_num = u * v3 - u3 * v;
+    let weight3_num = u2 * v - u * v2;
+
+    // take the same mix of real offsets, starting at anchor 1
+    Position(
+        x1 + (weight2_num * (x2 - x1) + weight3_num * (x3 - x1)) / det,
+        y1 + (weight2_num * (y2 - y1) + weight3_num * (y3 - y1)) / det,
+    )
 }
 
 fn main() -> std::io::Result<()> {
