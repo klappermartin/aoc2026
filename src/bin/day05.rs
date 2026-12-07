@@ -22,17 +22,18 @@ impl ButtonOperation {
             "bksp" => Self::Bksp,
             _ => {
                 if let Some(n) = label.strip_prefix('/') {
-                    Self::Divide(parse_to_numer(n))
-                } else if let Some(n) = label.strip_prefix('*') {
-                    Self::Multiply(parse_to_numer(n))
-                } else if let Some((from, to)) = label.split_once("->") {
-                    Self::Substitute {
+                    return Self::Divide(parse_to_numer(n));
+                }
+                if let Some(n) = label.strip_prefix('*') {
+                    return Self::Multiply(parse_to_numer(n));
+                }
+                label.split_once("->").map_or_else(
+                    || Self::Number(parse_to_numer(label)),
+                    |(from, to)| Self::Substitute {
                         from: parse_to_numer(from),
                         to: parse_to_numer(to),
-                    }
-                } else {
-                    Self::Number(parse_to_numer(label))
-                }
+                    },
+                )
             }
         }
     }

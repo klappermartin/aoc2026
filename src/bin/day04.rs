@@ -7,7 +7,9 @@ fn can_fill_with_repeating(line: &str, k: usize) -> bool {
             continue;
         }
 
-        let slot = &mut repeating_sequence[i % k];
+        let slot = repeating_sequence
+            .get_mut(i % k)
+            .expect("remainder must be within the repeating sequence");
         match *slot {
             None => *slot = Some(ch),
             Some(previous) if previous != ch => return false,

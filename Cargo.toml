@@ -8,4 +8,22 @@ publish = false
 unsafe_code = "forbid"
 
 [lints.clippy]
-pedantic = "warn"
+# Strict lints from https://www.namtao.com/rust/#strict-lints
+pedantic = { level = "deny", priority = -1 }
+nursery = { level = "deny", priority = -1 }
+unwrap_used = "deny"
+# Puzzle solutions may assert guarantees from the puzzle specification.
+expect_used = "allow"
+indexing_slicing = "deny"
+# Puzzle solutions may use ordinary arithmetic under their input bounds.
+arithmetic_side_effects = "allow"
+unreachable = "deny"
+unimplemented = "deny"
+unchecked_time_subtraction = "deny"
+# New puzzle parts start as todo!() placeholders.
+todo = "allow"
+string_slice = "deny"
+panic_in_result_fn = "deny"
+panic = "deny"
+exit = "deny"
+as_conversions = "deny"

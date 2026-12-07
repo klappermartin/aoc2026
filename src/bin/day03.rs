@@ -12,8 +12,15 @@ fn find_trees(input: &str) -> Trees {
         .lines()
         .enumerate()
         .flat_map(|(y, line)| {
+            let y = isize::try_from(y).expect("row index must fit in isize");
             line.char_indices()
-                .filter_map(move |(x, ch)| (ch == '#').then_some((x as isize, y as isize)))
+                .filter(|&(_, ch)| ch == '#')
+                .map(move |(x, _)| {
+                    (
+                        isize::try_from(x).expect("column index must fit in isize"),
+                        y,
+                    )
+                })
         })
         .collect();
 
@@ -34,14 +41,14 @@ fn part1(input: &str) -> i64 {
 
     // for each tree pair per row, check if it makes a square
     for (i, &(x1, y1)) in positions.iter().enumerate() {
-        for &(x2, y2) in &positions[i + 1..] {
+        for &(x2, y2) in positions.iter().skip(i + 1) {
             if y2 != y1 {
                 break;
             }
 
             let corner_match = y1 + (x2 - x1);
             if occupied.contains(&(x1, corner_match)) && occupied.contains(&(x2, corner_match)) {
-                total += 1
+                total += 1;
             }
         }
     }
@@ -57,7 +64,7 @@ fn part2(input: &str) -> i64 {
     } = find_trees(input);
 
     for (i, &(x1, y1)) in positions.iter().enumerate() {
-        for &(x2, y2) in &positions[i + 1..] {
+        for &(x2, y2) in positions.iter().skip(i + 1) {
             // only consider trees with increasing x and y - never look back to not overcount
             // row order iteration guaranteess (code smell) ascending y
             if x2 <= x1 {
