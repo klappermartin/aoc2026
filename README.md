@@ -5,6 +5,7 @@ locked environment provides Rust, Cargo, rustfmt, Clippy, rust-analyzer,
 [`aoc-cli`](https://github.com/scarvalhojr/aoc-cli), and SecretSpec.
 
 ```sh
+just begin 02     # fetch sample and input, create src/bin/day02.rs, then read the puzzle
 just read 01      # read Day 1; omit the day to use aoc-cli's default
 just sample 01    # extract the first sample block into inputs/day01-test.txt
 just run 01 test  # try the sample before your personal input

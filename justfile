@@ -1,6 +1,11 @@
 default:
     @just --list
 
+# Download the sample and input, create the day's solution, then read the puzzle.
+begin $day: (sample day) (download day)
+    cp templates/day.rs "src/bin/day$day.rs"
+    just read "$day"
+
 # Run both parts, or pass 1 or 2 to print just that answer.
 run $day $file $part="":
     cargo run --quiet --bin "day$day" -- ${part:+"$part"} < "inputs/day$day-$file.txt"
@@ -14,7 +19,7 @@ read $day="":
 download $day:
     mkdir -p inputs
     secretspec run --reason "Download puzzle input" -- \
-        aoc download --year 2026 --day "$day" --input-only --input-file "inputs/day$day-input.txt"
+        aoc download --year 2026 --day "$day" --input-only --overwrite --input-file "inputs/day$day-input.txt"
 
 # Download the puzzle and extract a sample (1-based code block).
 sample day block="1":
