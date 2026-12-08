@@ -50,8 +50,37 @@ fn part1(input: &str) -> String {
     sequence.into_iter().skip(offset).take(len).collect()
 }
 
-fn part2(_input: &str) -> usize {
-    todo!()
+// ? recursive better?
+fn letter_at_pos(seed: &[char], mut pos: usize) -> char {
+    // sequence length = L = N * (N+1) / 2 + seed.len()
+    // find largest N where L <= pos - seed.len() -> next N introduces adds pos
+    // N * (N+1) /2 <= pos - seed.len() -> N = (sqrt(8 * (pos - seed.len()) + 1) - 1) / 2
+    while pos >= seed.len() {
+        let offset = u128::try_from(pos - seed.len()).expect("offset fits in u128");
+        let n = ((8 * offset + 1).isqrt() - 1) / 2;
+
+        // relative position of pos in the current N block
+        let index_in_block = offset - n * (n + 1) / 2;
+        // undo the reverse ordering
+        pos = usize::try_from(2 * n - index_in_block).expect("source index fits in usize");
+    }
+    *seed.get(pos).expect("position traced back into the seed")
+}
+
+fn part2(input: &str) -> String {
+    let PassPasswordPass { seed, start, len } = parse_input(input);
+
+    let offset = start
+        .checked_sub(1)
+        .expect("password start must be at least 1")
+        .checked_add(100_000_000_000_000)
+        .expect("part 2 offset should fit");
+    let end = offset + len;
+
+    // trace back each character, even though they are likely all in the same characters
+    // added by the same N increase
+    // ? on the trace back they might cross ranges ? not verified
+    (offset..end).map(|pos| letter_at_pos(&seed, pos)).collect()
 }
 
 fn main() -> std::io::Result<()> {
