@@ -1,10 +1,8 @@
 use std::collections::HashMap;
 use std::fmt;
 
-type NodeId = String;
-
-#[derive(Clone, Copy)]
-struct Position(i32, i32);
+#[derive(Debug, PartialEq)]
+struct Position(i128, i128);
 
 impl fmt::Display for Position {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -15,128 +13,133 @@ impl fmt::Display for Position {
 fn parse_position(coordinates: &str) -> Position {
     let (x, y) = coordinates.split_once(',').expect("coordinate pair");
     Position(
-        x.parse().expect("valid x coordinate"),
-        y.parse().expect("valid y coordinate"),
+        x.parse().expect("x coordinate"),
+        y.parse().expect("y coordinate"),
     )
 }
 
-enum Instruction {
-    Relative {
-        start_node: NodeId,
-        delta_x: i32,
-        delta_y: i32,
-    },
-    Between {
-        start_node: NodeId,
-        end_node: NodeId,
-    },
+const fn gcd(mut a: i128, mut b: i128) -> i128 {
+    while b != 0 {
+        (a, b) = (b, a % b);
+    }
+    a.abs()
 }
 
-struct ParsedInstructions {
-    node_positions: HashMap<NodeId, Position>,
-    instructions: HashMap<NodeId, Instruction>,
+// The weighted sum of the node positions equals the known total.
+struct PositionEquation<'a> {
+    coefficients: HashMap<&'a str, i128>,
+    known_total: Position,
 }
 
-fn parse_instructions(input: &str) -> ParsedInstructions {
-    let mut node_positions = HashMap::new();
-    let mut instructions = HashMap::new();
-
-    for line in input.lines() {
-        let parts: Vec<&str> = line.split_whitespace().collect();
-        match parts.as_slice() {
-            [target, "is", "between", start, "and", end] => {
-                instructions.insert(
-                    (*target).to_string(),
-                    Instruction::Between {
-                        start_node: (*start).to_string(),
-                        end_node: (*end).to_string(),
-                    },
-                );
-                Some(())
-            }
-            [target, "is", "at", coordinates] => {
-                node_positions.insert((*target).to_string(), parse_position(coordinates));
-                Some(())
-            }
-            [target, "is", offset, "from", start] => {
-                let Position(delta_x, delta_y) = parse_position(offset);
-                instructions.insert(
-                    (*target).to_string(),
-                    Instruction::Relative {
-                        start_node: (*start).to_string(),
-                        delta_x,
-                        delta_y,
-                    },
-                );
-                Some(())
-            }
-            _ => None,
+impl<'a> PositionEquation<'a> {
+    fn new(terms: &[(&'a str, i128)], known_total: Position) -> Self {
+        let mut equation = Self {
+            coefficients: HashMap::new(),
+            known_total,
+        };
+        for &(node, weight) in terms {
+            equation.add_term(node, weight);
         }
-        .expect("valid instruction");
+        equation
     }
 
-    ParsedInstructions {
-        node_positions,
-        instructions,
+    fn add_term(&mut self, name: &'a str, weight: i128) {
+        let total = self.coefficients.entry(name).or_default();
+        *total += weight;
+        if *total == 0 {
+            self.coefficients.remove(name);
+        }
+    }
+
+    fn eliminate(&mut self, node: &str, using: &Self) {
+        let Some(&weight) = self.coefficients.get(node) else {
+            return;
+        };
+        let &pivot = using.coefficients.get(node).expect("pivot in equation");
+        let divisor = gcd(pivot, weight);
+        let (scale, multiple) = (pivot / divisor, weight / divisor);
+        for amount in self.coefficients.values_mut() {
+            *amount *= scale;
+        }
+        for (&other, &amount) in &using.coefficients {
+            self.add_term(other, -multiple * amount);
+        }
+        self.known_total.0 = self.known_total.0 * scale - multiple * using.known_total.0;
+        self.known_total.1 = self.known_total.1 * scale - multiple * using.known_total.1;
     }
 }
 
-fn resolve_position(
-    node: &str,
-    instructions: &HashMap<NodeId, Instruction>,
-    node_positions: &mut HashMap<NodeId, Position>,
-) -> Position {
-    if let Some(position) = node_positions.get(node) {
-        return *position;
+fn parse_equation(line: &str) -> Option<PositionEquation<'_>> {
+    let parts: Vec<_> = line.split_whitespace().collect();
+    match *parts.as_slice() {
+        [node, "is", "at", xy] => Some(PositionEquation::new(&[(node, 1)], parse_position(xy))),
+        [node, "is", offset, "from", start] => Some(PositionEquation::new(
+            &[(node, 1), (start, -1)],
+            parse_position(offset),
+        )),
+        [node, "is", "between", a, "and", b] => Some(PositionEquation::new(
+            &[(node, 2), (a, -1), (b, -1)],
+            Position(0, 0),
+        )),
+        _ => None,
+    }
+}
+
+#[derive(Default)]
+struct EquationSystem<'a> {
+    // Each pivot node occurs only in its own row.
+    rows: HashMap<&'a str, PositionEquation<'a>>,
+}
+
+impl<'a> EquationSystem<'a> {
+    fn insert(&mut self, mut equation: PositionEquation<'a>) {
+        for (&pivot, row) in &self.rows {
+            equation.eliminate(pivot, row);
+        }
+        let Some((&pivot, _)) = equation
+            .coefficients
+            .iter()
+            .min_by_key(|&(node, weight)| (weight.unsigned_abs(), node))
+        else {
+            assert_eq!(
+                equation.known_total,
+                Position(0, 0),
+                "inconsistent positions"
+            );
+            return;
+        };
+        for row in self.rows.values_mut() {
+            row.eliminate(pivot, &equation);
+        }
+        self.rows.insert(pivot, equation);
     }
 
-    let position = match instructions
-        .get(node)
-        .expect("expect node with unknown position to have instruction")
-    {
-        Instruction::Relative {
-            start_node,
-            delta_x,
-            delta_y,
-        } => {
-            let real_start_position = resolve_position(start_node, instructions, node_positions);
-            Position(
-                real_start_position.0 + *delta_x,
-                real_start_position.1 + *delta_y,
-            )
+    fn position(&self, node: &str) -> Option<Position> {
+        let row = self.rows.get(node)?;
+        if row.coefficients.len() != 1 {
+            return None;
         }
-        Instruction::Between {
-            start_node,
-            end_node,
-        } => {
-            let start_node = resolve_position(start_node, instructions, node_positions);
-            let end_node = resolve_position(end_node, instructions, node_positions);
-            Position(
-                i32::midpoint(start_node.0, end_node.0),
-                i32::midpoint(start_node.1, end_node.1),
-            )
-        }
-    };
-    node_positions.insert(node.to_string(), position);
-    position
+        let weight = row.coefficients.get(node)?;
+        let Position(x, y) = row.known_total;
+        assert!(x % weight == 0 && y % weight == 0, "integer position");
+        Some(Position(x / weight, y / weight))
+    }
+}
+
+fn resolve_position(input: &str, target: &str) -> Option<Position> {
+    let mut system = EquationSystem::default();
+    input.lines().find_map(|line| {
+        system.insert(parse_equation(line).expect("valid instruction"));
+        system.position(target)
+    })
 }
 
 fn part1(input: &str) -> Position {
-    let ParsedInstructions {
-        mut node_positions,
-        instructions,
-    } = parse_instructions(input);
-
-    resolve_position("SHOVEL", &instructions, &mut node_positions)
+    resolve_position(input, "SHOVEL").expect("SHOVEL position can be resolved")
 }
 
 fn part2(input: &str) -> Position {
-    let ParsedInstructions {
-        mut node_positions,
-        instructions,
-    } = parse_instructions(input);
-
-    resolve_position("X", &instructions, &mut node_positions)
+    resolve_position(input, "X").expect("X position can be resolved")
 }
 
 fn main() -> std::io::Result<()> {
