@@ -15,12 +15,14 @@ just fmt          # apply formatting
 just check        # verify formatting, lint all targets, and run tests
 ```
 
-`just sample 01` pipes the puzzle Markdown from `aoc download` directly into
-`examples/sample.rs`, replacing `inputs/day01-test.txt` with the selected block.
+`just sample 01` downloads the puzzle Markdown and extracts the selected block
+with `examples/sample.rs`. It replaces `inputs/day01-test.txt` only on success.
 Code blocks are numbered in page order and can be inputs,
 diagrams, or worked examples. To try the second block, use `just sample 01 2`
 and `just run 01 test`. If the example is only in the prose, save it in
 `inputs/day01-test.txt` yourself.
+
+`just begin 01` stops before downloading if `src/bin/day01.rs` already exists.
 
 To print a block directly from an `aoc-cli` Markdown file:
 
